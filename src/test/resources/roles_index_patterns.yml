@@ -22,3 +22,72 @@ negated_regex_role:
         - "/^[a-z].*/"
       allowed_actions:
         - "read"
+
+exclude_patterns_basic_role:
+  description: "Role with basic exclude patterns - include all except test indices"
+  cluster_permissions:
+    - "cluster_composite_ops"
+  index_permissions:
+    - index_patterns:
+        - "*"
+      exclude_patterns:
+        - "*test*"
+        - ".opensearch*"
+      allowed_actions:
+        - "read"
+
+exclude_patterns_logs_role:
+  description: "Role for logs access excluding backup indices"
+  cluster_permissions:
+    - "cluster_composite_ops"
+  index_permissions:
+    - index_patterns:
+        - "logs-*"
+        - "metrics-*"
+      exclude_patterns:
+        - "*-backup-*"
+        - "*-archive-*"
+      allowed_actions:
+        - "read"
+        - "write"
+
+exclude_patterns_regex_role:
+  description: "Role with regex exclude pattern"
+  cluster_permissions:
+    - "cluster_composite_ops"
+  index_permissions:
+    - index_patterns:
+        - "*"
+      exclude_patterns:
+        - "/^.*backup.*/"
+        - "/^\\..*/'"
+      allowed_actions:
+        - "read"
+
+exclude_patterns_multiple_permissions_role:
+  description: "Role with multiple index_permissions blocks, some with excludes"
+  cluster_permissions:
+    - "cluster_composite_ops"
+  index_permissions:
+    - index_patterns:
+        - "public-*"
+      allowed_actions:
+        - "read"
+        - "write"
+    - index_patterns:
+        - "shared-*"
+      exclude_patterns:
+        - "shared-admin-*"
+      allowed_actions:
+        - "read"
+
+exclude_patterns_empty_role:
+  description: "Role with empty exclude_patterns (should behave same as no exclude)"
+  cluster_permissions:
+    - "cluster_composite_ops"
+  index_permissions:
+    - index_patterns:
+        - "data-*"
+      exclude_patterns: []
+      allowed_actions:
+        - "read"

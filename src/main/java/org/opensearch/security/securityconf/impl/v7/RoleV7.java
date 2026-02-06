@@ -105,6 +105,7 @@ public class RoleV7 implements Hideable, StaticDefinable {
     public static class Index {
 
         private List<String> index_patterns = Collections.emptyList();
+        private List<String> exclude_patterns = Collections.emptyList();
         private String dls;
         private List<String> fls = Collections.emptyList();
         private List<String> masked_fields = Collections.emptyList();
@@ -120,6 +121,14 @@ public class RoleV7 implements Hideable, StaticDefinable {
 
         public void setIndex_patterns(List<String> index_patterns) {
             this.index_patterns = index_patterns;
+        }
+
+        public List<String> getExclude_patterns() {
+            return exclude_patterns;
+        }
+
+        public void setExclude_patterns(List<String> exclude_patterns) {
+            this.exclude_patterns = exclude_patterns;
         }
 
         public String getDls() {
@@ -158,6 +167,8 @@ public class RoleV7 implements Hideable, StaticDefinable {
         public String toString() {
             return "Index [index_patterns="
                 + index_patterns
+                + ", exclude_patterns="
+                + exclude_patterns
                 + ", dls="
                 + dls
                 + ", fls="

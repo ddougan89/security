@@ -617,7 +617,10 @@ abstract class AbstractRuleBasedPrivileges<SingleRule, JoinedRule extends Abstra
                             }
                         } else {
                             SingleRule singleRule = this.roleToRule(rolePermissions);
-                            IndexPattern indexPattern = IndexPattern.from(rolePermissions.getIndex_patterns());
+                            IndexPattern indexPattern = IndexPattern.from(
+                                rolePermissions.getIndex_patterns(),
+                                rolePermissions.getExclude_patterns()
+                            );
 
                             if (indexPattern.hasStaticPattern()) {
                                 if (singleRule == null) {
@@ -781,7 +784,11 @@ abstract class AbstractRuleBasedPrivileges<SingleRule, JoinedRule extends Abstra
                             continue;
                         }
 
-                        WildcardMatcher indexMatcher = IndexPattern.from(indexPermissions.getIndex_patterns()).getStaticPattern();
+                        IndexPattern indexPattern = IndexPattern.from(
+                            indexPermissions.getIndex_patterns(),
+                            indexPermissions.getExclude_patterns()
+                        );
+                        WildcardMatcher indexMatcher = indexPattern.getStaticPattern();
 
                         if (indexMatcher == WildcardMatcher.NONE) {
                             // The pattern is likely blank because there are only dynamic patterns.
@@ -789,14 +796,25 @@ abstract class AbstractRuleBasedPrivileges<SingleRule, JoinedRule extends Abstra
                             continue;
                         }
 
+                        // Get the exclude matcher to filter out excluded indices
+                        WildcardMatcher excludeMatcher = indexPattern.getStaticExcludePattern();
+
                         SingleRule rule = this.roleToRule(indexPermissions);
 
                         if (rule != null) {
                             for (String index : indexMatcher.iterateMatching(indexMetadata.keySet())) {
+                                // Skip indices that match exclude patterns
+                                if (excludeMatcher != WildcardMatcher.NONE && excludeMatcher.test(index)) {
+                                    continue;
+                                }
                                 indexToRoleToRule.computeIfAbsent(index, k -> roleMapBuilder.createMapBuilder()).put(roleName, rule);
                             }
                         } else {
                             for (String index : indexMatcher.iterateMatching(indexMetadata.keySet())) {
+                                // Skip indices that match exclude patterns
+                                if (excludeMatcher != WildcardMatcher.NONE && excludeMatcher.test(index)) {
+                                    continue;
+                                }
                                 indexToRoleWithoutRule.computeIfAbsent(index, k -> roleSetBuilder.createSubSetBuilder()).add(roleName);
                             }
                         }

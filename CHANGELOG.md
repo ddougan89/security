@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Changed
 
 ### Features
+- Add exclude_patterns support for role index permissions ([#XXXX](https://github.com/opensearch-project/security/pull/XXXX))
 
 ### Enhancements
 

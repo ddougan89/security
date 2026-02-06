@@ -380,12 +380,14 @@ public class RoleBasedActionPrivileges extends RuntimeOptimizedActionPrivileges 
                             if (WildcardMatcher.isExact(permission)) {
                                 rolesToActionToIndexPattern.computeIfAbsent(roleName, k -> new HashMap<>())
                                     .computeIfAbsent(permission, k -> new IndexPattern.Builder())
-                                    .add(indexPermissions.getIndex_patterns());
+                                    .add(indexPermissions.getIndex_patterns())
+                                    .addExcludePatterns(indexPermissions.getExclude_patterns());
 
                                 if (WellKnownActions.EXPLICITLY_REQUIRED_INDEX_ACTIONS.contains(permission)) {
                                     rolesToExplicitActionToIndexPattern.computeIfAbsent(roleName, k -> new HashMap<>())
                                         .computeIfAbsent(permission, k -> new IndexPattern.Builder())
-                                        .add(indexPermissions.getIndex_patterns());
+                                        .add(indexPermissions.getIndex_patterns())
+                                        .addExcludePatterns(indexPermissions.getExclude_patterns());
                                 }
 
                                 if (indexPermissions.getIndex_patterns().contains("*")) {
@@ -400,7 +402,8 @@ public class RoleBasedActionPrivileges extends RuntimeOptimizedActionPrivileges 
                                 for (String action : actionMatcher.iterateMatching(WellKnownActions.INDEX_ACTIONS)) {
                                     rolesToActionToIndexPattern.computeIfAbsent(roleName, k -> new HashMap<>())
                                         .computeIfAbsent(action, k -> new IndexPattern.Builder())
-                                        .add(indexPermissions.getIndex_patterns());
+                                        .add(indexPermissions.getIndex_patterns())
+                                        .addExcludePatterns(indexPermissions.getExclude_patterns());
 
                                     if (indexPermissions.getIndex_patterns().contains("*")) {
                                         actionToRolesWithWildcardIndexPrivileges.computeIfAbsent(
@@ -412,7 +415,8 @@ public class RoleBasedActionPrivileges extends RuntimeOptimizedActionPrivileges 
 
                                 rolesToActionPatternToIndexPattern.computeIfAbsent(roleName, k -> new HashMap<>())
                                     .computeIfAbsent(actionMatcher, k -> new IndexPattern.Builder())
-                                    .add(indexPermissions.getIndex_patterns());
+                                    .add(indexPermissions.getIndex_patterns())
+                                    .addExcludePatterns(indexPermissions.getExclude_patterns());
 
                                 if (actionMatcher != WildcardMatcher.ANY) {
                                     for (String action : actionMatcher.iterateMatching(
@@ -420,7 +424,8 @@ public class RoleBasedActionPrivileges extends RuntimeOptimizedActionPrivileges 
                                     )) {
                                         rolesToExplicitActionToIndexPattern.computeIfAbsent(roleName, k -> new HashMap<>())
                                             .computeIfAbsent(action, k -> new IndexPattern.Builder())
-                                            .add(indexPermissions.getIndex_patterns());
+                                            .add(indexPermissions.getIndex_patterns())
+                                            .addExcludePatterns(indexPermissions.getExclude_patterns());
                                     }
                                 }
                             }
@@ -688,7 +693,11 @@ public class RoleBasedActionPrivileges extends RuntimeOptimizedActionPrivileges 
                             continue;
                         }
 
-                        WildcardMatcher indexMatcher = IndexPattern.from(indexPermissions.getIndex_patterns()).getStaticPattern();
+                        IndexPattern indexPattern = IndexPattern.from(
+                            indexPermissions.getIndex_patterns(),
+                            indexPermissions.getExclude_patterns()
+                        );
+                        WildcardMatcher indexMatcher = indexPattern.getStaticPattern();
 
                         if (indexMatcher == WildcardMatcher.NONE) {
                             // The pattern is likely blank because there are only templated patterns.
@@ -699,6 +708,17 @@ public class RoleBasedActionPrivileges extends RuntimeOptimizedActionPrivileges 
                         List<IndexAbstraction> matchingIndices = indexMatcher.matching(indices.values(), IndexAbstraction::getName);
                         if (matchingIndices.isEmpty()) {
                             continue;
+                        }
+
+                        // Filter out indices that match exclude patterns
+                        WildcardMatcher excludeMatcher = indexPattern.getStaticExcludePattern();
+                        if (excludeMatcher != WildcardMatcher.NONE) {
+                            matchingIndices = matchingIndices.stream()
+                                .filter(idx -> !excludeMatcher.test(idx.getName()))
+                                .collect(Collectors.toList());
+                            if (matchingIndices.isEmpty()) {
+                                continue;
+                            }
                         }
 
                         for (String permission : permissions) {
